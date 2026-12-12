@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El Jazzensor</title>
+<meta name="theme-color" content="#1A1208">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--a:#C9842A;--n:#1A1208;--c:#F5EED8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n);color:var(--c);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 170px}
+main{max-width:640px;margin:auto}
+h1{font:700 2rem Georgia,serif;margin:20px 0 0;color:var(--a)}
+p.sub{margin:0 0 14px;opacity:.75}
+nav{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--n);padding:10px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--a);background:none;color:var(--c);border-radius:99px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--a);color:var(--n);font-weight:700}
+article{border-top:1px solid #f5eed826;padding:14px 0;display:flex;gap:12px;align-items:center}
+article img{width:64px;height:64px;border-radius:8px;object-fit:cover}
+article div{flex:1;min-width:0}
+h2{font-size:1rem;margin:0}
+small{opacity:.65}
+#player{position:fixed;left:0;right:0;bottom:0;background:#2a1e0e;border-top:2px solid var(--a);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#player audio{width:100%;margin-top:6px}
+footer{margin-top:24px;text-align:center}
+a{color:var(--a)}
+</style>
+</head>
+<body>
+<main>
+<h1>El Jazzensor</h1>
+<p class="sub">Música con contexto · Lester Cuba</p>
+<nav id="nav"></nav>
+<section id="list">Cargando episodios…</section>
+<footer><a href="https://eljazzensor.podview.com/">Web</a> · <a href="https://www.instagram.com/el_jazzensor/">Instagram</a></footer>
+</main>
+<div id="player" hidden><strong id="now"></strong><audio id="audio" controls></audio></div>
+<script>
+const filtros=['Todos','Fondo musical','Actualidad','MusiStoria'];
+const $=id=>document.getElementById(id);
+let eps=[],filtro='Todos',max=30;
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function pintar(){
+  $('nav').replaceChildren(...filtros.map(f=>{const b=el('button',f);b.setAttribute('aria-pressed',f===filtro);b.onclick=()=>{filtro=f;max=30;pintar()};return b}));
+  const sel=eps.filter(e=>filtro==='Todos'||e.seccion===filtro);
+  const items=sel.slice(0,max).map(e=>{
+    const a=el('article'),d=el('div'),b=el('button','▶');
+    if(e.imagen){const i=el('img');i.src=e.imagen;i.alt='';i.loading='lazy';a.append(i)}
+    d.append(el('h2',e.titulo),el('small',[e.fecha,e.duracion].filter(Boolean).join(' · ')));
+    b.setAttribute('aria-label','Escuchar '+e.titulo);
+    b.onclick=()=>{$('player').hidden=false;$('now').textContent=e.titulo;$('audio').src=e.audio;$('audio').play();
+      if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:e.titulo,artist:'El Jazzensor',artwork:e.imagen?[{src:e.imagen}]:[]})};
+    a.append(d,b);return a});
+  if(sel.length>max){const m=el('button','Ver más');m.onclick=()=>{max+=30;pintar()};items.push(m)}
+  $('list').replaceChildren(...(items.length?items:[el('p','No hay episodios.')]));
+}
+fetch('episodios.json').then(r=>r.json()).then(d=>{eps=d;pintar()}).catch(()=>$('list').textContent='No se han podido cargar los episodios. Inténtalo más tarde.');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
